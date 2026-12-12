@@ -1,0 +1,31 @@
+# Локальный контекст, история и настройки IDE
+.git
+.idea
+AGENTS.md
+docs/roadmap.md
+docs/progress.md
+
+# Локальная конфигурация и секреты
+**/.env
+**/.env.*
+.secrets
+secrets
+**/*.key
+**/*.pem
+**/*.p12
+**/*.pfx
+
+# Окружения и результаты локальных запусков
+**/.DS_Store
+**/.venv
+**/__pycache__
+**/.mypy_cache
+**/.pytest_cache
+**/.ruff_cache
+**/.coverage
+**/.coverage.*
+**/htmlcov
+
+# Материалы курса и внешняя сборка хранятся вне репозитория
+course-materials
+reference-client

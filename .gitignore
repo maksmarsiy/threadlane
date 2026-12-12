@@ -3,3 +3,24 @@
 .venv/
 .env
 __pycache__/
+.env.*
+!.env.example
+/.secrets/
+/secrets/
+*.key
+*.pem
+*.p12
+*.pfx
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+/course-materials/
+/reference-client/
+
+# Локальный контекст разработки
+/AGENTS.md
+/docs/roadmap.md
+/docs/progress.md
