@@ -23,3 +23,15 @@ class UserNotFound(NotFound):
 
 class SelfFollow(Exception):
     """Текущий пользователь не может быть целью собственной подписки."""
+
+
+class UnsupportedImage(Exception):
+    """Формат файла не поддерживается."""
+
+
+class InvalidImage(Exception):
+    """Изображение не удалось декодировать."""
+
+
+class FileTooLarge(Exception):
+    """Превышен допустимый размер изображения."""

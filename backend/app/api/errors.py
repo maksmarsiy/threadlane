@@ -11,11 +11,14 @@ from starlette.exceptions import HTTPException
 from starlette.middleware.base import RequestResponseEndpoint
 
 from app.core.errors import (
+    FileTooLarge,
     Forbidden,
     InvalidApiKey,
+    InvalidImage,
     MediaConflict,
     NotFound,
     SelfFollow,
+    UnsupportedImage,
 )
 from app.schemas.responses import ErrorResponse
 
@@ -83,8 +86,19 @@ def register_error_handlers(app: FastAPI) -> None:
     async def not_found(request: Request, exc: NotFound) -> JSONResponse:
         return error_response(404)
 
+    @app.exception_handler(UnsupportedImage)
+    async def unsupported(request: Request, exc: UnsupportedImage) -> JSONResponse:
+        return error_response(415)
+
+    @app.exception_handler(FileTooLarge)
+    async def too_large(request: Request, exc: FileTooLarge) -> JSONResponse:
+        return error_response(413)
+
+    @app.exception_handler(InvalidImage)
     @app.exception_handler(RequestValidationError)
-    async def validation(request: Request, exc: RequestValidationError) -> JSONResponse:
+    async def validation(
+        request: Request, exc: RequestValidationError | InvalidImage
+    ) -> JSONResponse:
         return error_response(422)
 
     @app.exception_handler(HTTPException)

@@ -1,0 +1,60 @@
+"""Проверка содержимого и сохранение изображений."""
+
+from io import BytesIO
+
+from PIL import Image
+from sqlalchemy.orm import Session
+
+from app.core.errors import FileTooLarge, InvalidImage, UnsupportedImage
+from app.db.models import Media
+
+MAX_FILE_SIZE = 5 * 1024 * 1024
+IMAGE_TYPES = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
+
+
+def image_type(content: bytes) -> str:
+    """Проверить структуру и декодировать кадры без доверия к метаданным формы."""
+    if len(content) > MAX_FILE_SIZE:
+        raise FileTooLarge
+    if not content:
+        raise InvalidImage
+    if not (
+        content.startswith((b"\xff\xd8", b"\x89PNG"))
+        or (content.startswith(b"RIFF") and content[8:12] == b"WEBP")
+    ):
+        raise UnsupportedImage
+
+    formats = list(IMAGE_TYPES)
+    try:
+        with Image.open(BytesIO(content), formats=formats) as image:
+            if image.format is None:
+                raise InvalidImage
+            mime = IMAGE_TYPES[image.format]
+            # Не допускать превышения порога Pillow и при анимации.
+            pixels = image.width * image.height * getattr(image, "n_frames", 1)
+            if Image.MAX_IMAGE_PIXELS is not None and pixels > Image.MAX_IMAGE_PIXELS:
+                raise FileTooLarge
+            image.verify()
+        # После verify() Pillow требует заново открыть поток для чтения пикселей.
+        with Image.open(BytesIO(content), formats=formats) as image:
+            for index in range(getattr(image, "n_frames", 1)):
+                image.seek(index)
+                image.load()
+        return mime
+    except Image.DecompressionBombError as exc:
+        raise FileTooLarge from exc
+    except (OSError, ValueError, SyntaxError, EOFError, OverflowError) as exc:
+        raise InvalidImage from exc
+
+
+def save_upload(session: Session, owner_id: int, content: bytes) -> int:
+    """Сохранить проверенный файл до привязки к публикации."""
+    item = Media(
+        owner_id=owner_id,
+        content=content,
+        size_bytes=len(content),
+        content_type=image_type(content),
+    )
+    session.add(item)
+    session.commit()
+    return item.id
