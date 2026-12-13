@@ -53,5 +53,8 @@ jobs:
         run: |
           uv run --no-sync alembic upgrade head
           uv run --no-sync alembic check
-      - name: Run tests
-        run: uv run --no-sync pytest
+      - name: Run tests and publish coverage
+        run: |
+          uv run --no-sync pytest --cov=app --cov-branch \
+            --cov-report=term-missing \
+            --cov-report="markdown-append:$GITHUB_STEP_SUMMARY"
