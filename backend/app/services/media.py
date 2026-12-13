@@ -1,12 +1,15 @@
 """Проверка содержимого и сохранение изображений."""
 
+import time
 from io import BytesIO
 
 from PIL import Image
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
-from app.core.errors import FileTooLarge, InvalidImage, UnsupportedImage
+from app.core.errors import FileTooLarge, InvalidImage, NotFound, UnsupportedImage
+from app.core.signing import verify_token
 from app.db.models import Media
+from app.queries.media import delete_abandoned, published_image
 
 MAX_FILE_SIZE = 5 * 1024 * 1024
 IMAGE_TYPES = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
@@ -58,3 +61,18 @@ def save_upload(session: Session, owner_id: int, content: bytes) -> int:
     session.add(item)
     session.commit()
     return item.id
+
+
+def get_image(session: Session, key: bytes, token: str) -> tuple[bytes, str]:
+    """Доступ по подписи не требует передачи ключа пользователя в браузере."""
+    media_id = verify_token(key, token, int(time.time()))
+    result = published_image(session, media_id)
+    if result is None:
+        raise NotFound
+    return result
+
+
+def cleanup_uploads(sessions: sessionmaker[Session]) -> None:
+    """Зафиксировать удаление забытых файлов отдельной транзакцией."""
+    with sessions.begin() as session:
+        delete_abandoned(session)

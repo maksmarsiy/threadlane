@@ -1,5 +1,6 @@
 """Настройки подключения к PostgreSQL и режима запуска."""
 
+from pathlib import Path
 from typing import Literal
 
 from pydantic import SecretStr
@@ -11,6 +12,7 @@ class Settings(BaseSettings):
     """Загрузить настройки сервера из переменных окружения."""
 
     threadlane_mode: Literal["production", "demo"] = "production"
+    media_signing_key_file: Path | None = None
     postgres_host: str = "127.0.0.1"
     postgres_port: int = 5432
     postgres_user: str = "threadlane"

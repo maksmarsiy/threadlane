@@ -42,6 +42,15 @@ def current_user(
 CurrentUser = Annotated[User, Depends(current_user)]
 
 
+def signing_key(request: Request) -> bytes:
+    """Получить секрет процесса для выдачи и проверки ссылок."""
+    key: bytes = request.app.state.media_signing_key
+    return key
+
+
+SigningKey = Annotated[bytes, Depends(signing_key)]
+
+
 def validate_id(value: str) -> str:
     """Отсеять дробную запись вроде 1.0 до приведения к int."""
     if not value.isascii() or not value.isdecimal():

@@ -1,6 +1,7 @@
 """Изолировать каждый интеграционный тест в собственной схеме PostgreSQL."""
 
 import os
+import secrets
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from uuid import uuid4
@@ -63,6 +64,7 @@ def api(db_engine: Engine) -> FastAPI:
     app = create_app()
     app.state.sessions = create_session_factory(db_engine)
     app.state.demo = False
+    app.state.media_signing_key = secrets.token_bytes(32)
     return app
 
 
