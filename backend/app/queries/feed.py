@@ -6,12 +6,9 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.selectable import CTE
 
-from app.db.models import Follow, Like, Media, Tweet, User
+from app.db.models import MAX_ID, Follow, Like, Media, Tweet, User
 
 type FeedRow = tuple[Tweet, str, list[int] | None, list[dict[str, object]] | None]
-
-# Число публикаций не может превысить диапазон положительных ID типа INTEGER.
-MAX_TWEETS = 2**31 - 1
 
 
 def ranked_page(user_id: int, skip: int, limit: int | None) -> CTE:
@@ -26,7 +23,7 @@ def ranked_page(user_id: int, skip: int, limit: int | None) -> CTE:
         .order_by(score.desc(), Tweet.created_at.desc(), Tweet.id.desc())
     )
     if limit is not None:
-        page = page.offset(skip).limit(min(limit, MAX_TWEETS))
+        page = page.offset(skip).limit(min(limit, MAX_ID))
     return page.cte("page")
 
 
@@ -34,7 +31,7 @@ def feed_rows(
     session: Session, user_id: int, skip: int, limit: int | None
 ) -> Sequence[FeedRow]:
     """Собрать два независимых списка для страницы без чтения media.content."""
-    if skip >= MAX_TWEETS:
+    if skip >= MAX_ID:
         return []
     page = ranked_page(user_id, skip, limit)
     media_ids = func.array_agg(Media.id).aggregate_order_by(Media.position)

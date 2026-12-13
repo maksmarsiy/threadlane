@@ -82,6 +82,7 @@ async def test_rejected_request_preserves_links(
         ("2", {}, 401, "InvalidApiKey"),
         ("3", {"api-key": "unknown"}, 401, "InvalidApiKey"),
         ("99", HEADERS, 404, "NotFound"),
+        (str(2**31), HEADERS, 404, "NotFound"),
         ("0", HEADERS, 422, "ValidationError"),
         ("1.0", HEADERS, 422, "ValidationError"),
         ("abc", HEADERS, 422, "ValidationError"),

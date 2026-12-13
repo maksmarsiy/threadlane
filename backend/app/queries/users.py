@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from sqlalchemy import literal, select
 from sqlalchemy.orm import Session
 
-from app.db.models import Follow, User
+from app.db.models import MAX_ID, Follow, User
 
 
 def find_by_digest(session: Session, digest: str) -> User | None:
@@ -15,6 +15,8 @@ def find_by_digest(session: Session, digest: str) -> User | None:
 
 def find_by_id(session: Session, user_id: int) -> User | None:
     """Найти профиль, в том числе в карте объектов текущей сессии."""
+    if user_id > MAX_ID:
+        return None
     return session.get(User, user_id)
 
 

@@ -18,6 +18,9 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
+# Верхняя граница положительных идентификаторов PostgreSQL INTEGER.
+MAX_ID = 2**31 - 1
+
 
 class Base(DeclarativeBase):
     """Общая metadata для SQLAlchemy и Alembic."""

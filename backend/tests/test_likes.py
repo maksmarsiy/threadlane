@@ -54,6 +54,7 @@ async def test_invalid_like_preserves_rows(
         ("0", HEADERS, 422, "ValidationError"),
         ("1.0", HEADERS, 422, "ValidationError"),
         ("3", HEADERS, 404, "NotFound"),
+        (str(2**31), HEADERS, 404, "NotFound"),
     ]:
         response = await client.request(
             method, f"/api/tweets/{target}/likes", headers=headers

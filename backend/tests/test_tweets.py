@@ -93,6 +93,7 @@ async def test_request_limit_before_json(client: AsyncClient) -> None:
 async def test_attachment_ownership_order_and_delete(
     client: AsyncClient, api: FastAPI, uploads: None
 ) -> None:
+    assert (await publish(client, 1, 2**31)).status_code == 404
     assert (await publish(client, 1, 5)).status_code == 403
     assert (await publish(client, 1, 99)).status_code == 404
     created = await publish(client, 3, 1, 4, 2)
@@ -149,3 +150,10 @@ async def test_failure_after_writes_rolls_back(
         for item in session.scalars(select(Media)):
             assert item.tweet_id is None and item.position is None
     assert (await publish(client, 1, 3)).status_code == 200
+
+
+@pytest.mark.anyio
+async def test_delete_unrepresentable_id(client: AsyncClient, users: None) -> None:
+    response = await client.delete(f"{PATH}/{2**31}", headers=HEADERS)
+    assert response.status_code == 404
+    assert response.json()["error_type"] == "NotFound"

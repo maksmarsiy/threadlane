@@ -50,9 +50,10 @@ async def test_profile_errors(client: AsyncClient) -> None:
         assert response.status_code == 422
         assert response.json()["error_type"] == "ValidationError"
 
-    missing = await client.get("/api/users/99", headers=HEADERS)
-    assert missing.status_code == 404
-    assert missing.json()["error_type"] == "NotFound"
+    for user_id in (99, 2**31, 10**30):
+        missing = await client.get(f"/api/users/{user_id}", headers=HEADERS)
+        assert missing.status_code == 404
+        assert missing.json()["error_type"] == "NotFound"
 
 
 async def test_body_limit_without_content_length(client: AsyncClient) -> None:
