@@ -7,3 +7,7 @@ class InvalidApiKey(Exception):
 
 class UserNotFound(Exception):
     """Пользователь с указанным ID отсутствует."""
+
+
+class SelfFollow(Exception):
+    """Текущий пользователь не может быть целью собственной подписки."""

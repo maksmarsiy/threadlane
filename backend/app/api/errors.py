@@ -10,13 +10,13 @@ from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException
 from starlette.middleware.base import RequestResponseEndpoint
 
-from app.core.errors import InvalidApiKey, UserNotFound
+from app.core.errors import InvalidApiKey, SelfFollow, UserNotFound
 from app.schemas.responses import ErrorResponse
 
 logger = logging.getLogger(__name__)
 
 ERRORS = {
-    400: ("BadRequest", "Некорректная операция."),
+    400: ("BadRequest", "Для подписки или отписки укажите другого пользователя."),
     401: ("InvalidApiKey", "Ключ API отсутствует или недействителен."),
     403: ("Forbidden", "Недостаточно прав."),
     404: ("NotFound", "Запрошенный ресурс не найден."),
@@ -56,6 +56,10 @@ def error_response(
 
 def register_error_handlers(app: FastAPI) -> None:
     """Перевести ошибки приложения, FastAPI и маршрутизатора в общий формат."""
+
+    @app.exception_handler(SelfFollow)
+    async def self_follow(request: Request, exc: SelfFollow) -> JSONResponse:
+        return error_response(400)
 
     @app.exception_handler(InvalidApiKey)
     async def invalid_key(request: Request, exc: InvalidApiKey) -> JSONResponse:

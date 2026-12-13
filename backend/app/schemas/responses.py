@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class ErrorResponse(BaseModel):
@@ -17,3 +17,4 @@ class SuccessResponse(BaseModel):
     """Подтверждение успешного выполнения операции."""
 
     result: Literal[True]
+    model_config = ConfigDict(json_schema_extra={"examples": [{"result": True}]})

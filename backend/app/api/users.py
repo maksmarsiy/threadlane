@@ -1,4 +1,4 @@
-"""Профили заранее созданных пользователей."""
+"""Профили и управление подписками."""
 
 from typing import Annotated
 
@@ -7,7 +7,9 @@ from pydantic import BeforeValidator
 
 from app.api.dependencies import CurrentUser, DatabaseSession
 from app.api.errors import error_responses
+from app.schemas.responses import SuccessResponse
 from app.schemas.users import ProfileResponse
+from app.services.follows import set_following
 from app.services.users import get_profile, require_user
 
 
@@ -59,3 +61,29 @@ def user_profile(
     """Вернуть профиль указанного пользователя с подписчиками и подписками."""
     target = require_user(session, user_id)
     return ProfileResponse(result=True, user=get_profile(session, target))
+
+
+@router.post(
+    "/{id}/follow",
+    summary="Подписаться на пользователя",
+    responses=error_responses(400, 404, 422),
+)
+def follow(
+    user_id: UserId, session: DatabaseSession, user: CurrentUser
+) -> SuccessResponse:
+    """Подписаться на другого пользователя. Повторный запрос не создаёт дубликат."""
+    set_following(session, user.id, user_id, following=True)
+    return SuccessResponse(result=True)
+
+
+@router.delete(
+    "/{id}/follow",
+    summary="Отписаться от пользователя",
+    responses=error_responses(400, 404, 422),
+)
+def unfollow(
+    user_id: UserId, session: DatabaseSession, user: CurrentUser
+) -> SuccessResponse:
+    """Отписаться от другого пользователя. Отсутствие связи допустимо."""
+    set_following(session, user.id, user_id, following=False)
+    return SuccessResponse(result=True)

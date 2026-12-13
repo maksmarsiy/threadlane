@@ -32,11 +32,16 @@ def test_user_openapi_contract() -> None:
         "api-key",
     )
     common = {"200", "401", "405", "413", "500"}
-    for path, statuses in [
-        ("/api/users/me", common),
-        ("/api/users/{id}", common | {"404", "422"}),
+    by_id = common | {"404", "422"}
+    for method, path, statuses in [
+        ("get", "/api/users/me", common),
+        ("get", "/api/users/{id}", by_id),
+        ("post", "/api/users/{id}/follow", by_id | {"400"}),
+        ("delete", "/api/users/{id}/follow", by_id | {"400"}),
     ]:
-        operation = schema["paths"][path]["get"]
+        operation = schema["paths"][path][method]
+        success = "ProfileResponse" if method == "get" else "SuccessResponse"
+        assert components["schemas"][success]["examples"][0]["result"] is True
         assert operation["security"] == [{"ApiKey": []}]
         if "{id}" in path:
             (parameter,) = operation["parameters"]
@@ -47,12 +52,10 @@ def test_user_openapi_contract() -> None:
         assert responses.keys() == statuses
         for status, response in responses.items():
             media = response["content"]["application/json"]
-            model = "ProfileResponse" if status == "200" else "ErrorResponse"
+            model = success if status == "200" else "ErrorResponse"
             assert media["schema"]["$ref"] == f"#/components/schemas/{model}"
             if status != "200":
                 assert media["example"]["result"] is False
                 assert media["example"]["error_type"]
                 assert media["example"]["error_message"]
-    profile = components["schemas"]["ProfileResponse"]
-    assert profile["examples"][0]["result"] is True
     assert "api_key_hash" not in str(schema)
