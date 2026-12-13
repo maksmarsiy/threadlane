@@ -157,3 +157,19 @@ async def test_delete_unrepresentable_id(client: AsyncClient, users: None) -> No
     response = await client.delete(f"{PATH}/{2**31}", headers=HEADERS)
     assert response.status_code == 404
     assert response.json()["error_type"] == "NotFound"
+
+
+@pytest.mark.anyio
+async def test_simultaneous_deletions(
+    client: AsyncClient, api: FastAPI, uploads: None
+) -> None:
+    """Параллельное удаление не должно подтверждать одну публикацию дважды."""
+    tweet_id = (await publish(client, 1, 2)).json()["tweet_id"]
+    path = f"{PATH}/{tweet_id}"
+    results = await asyncio.gather(
+        client.delete(path, headers=HEADERS), client.delete(path, headers=HEADERS)
+    )
+    assert sorted(r.status_code for r in results) == [200, 404]
+    with api.state.sessions() as session:
+        assert session.get(Tweet, tweet_id) is None
+        assert set(session.scalars(select(Media.id))) == {3, 4, 5}

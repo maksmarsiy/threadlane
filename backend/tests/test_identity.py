@@ -61,3 +61,33 @@ async def test_key_must_identify_exactly_one_user(
     demo = await client.get("/identity", headers={"api-key": "test"})
     assert demo.status_code == 200
     assert demo.json() == 1
+
+
+@pytest.mark.anyio
+async def test_all_operations_reject_seeded_demo_users_in_production(
+    api: FastAPI, client: AsyncClient
+) -> None:
+    """Даже при наличии демоданных ни одна операция не принимает эти ключи."""
+    with api.state.sessions.begin() as session:
+        session.add_all(
+            User(name=name, api_key_hash=key_digest(key)) for name, key in DEMO_USERS
+        )
+    for _, key in DEMO_USERS:
+        headers = {"api-key": key}
+        responses = [
+            await client.get("/api/users/me", headers=headers),
+            await client.get("/api/users/2", headers=headers),
+            await client.get("/api/tweets", headers=headers),
+            await client.post("/api/tweets", headers=headers, json={"tweet_data": "x"}),
+            await client.post(
+                "/api/medias", headers=headers, files={"file": ("file.png", b"x")}
+            ),
+            await client.delete("/api/tweets/1", headers=headers),
+            await client.post("/api/tweets/1/likes", headers=headers),
+            await client.delete("/api/tweets/1/likes", headers=headers),
+            await client.post("/api/users/2/follow", headers=headers),
+            await client.delete("/api/users/2/follow", headers=headers),
+        ]
+        for response in responses:
+            assert response.status_code == 401
+            assert response.json()["error_type"] == "InvalidApiKey"
