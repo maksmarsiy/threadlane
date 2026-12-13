@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException
 from starlette.middleware.base import RequestResponseEndpoint
 
-from app.core.errors import InvalidApiKey
+from app.core.errors import InvalidApiKey, UserNotFound
 from app.schemas.responses import ErrorResponse
 
 logger = logging.getLogger(__name__)
@@ -32,7 +32,7 @@ ERRORS = {
 def error_body(status: int) -> ErrorResponse:
     """Исключить из ответа детали исключения и исходные данные запроса."""
     kind, message = ERRORS[status]
-    return ErrorResponse(error_type=kind, error_message=message)
+    return ErrorResponse(result=False, error_type=kind, error_message=message)
 
 
 def error_responses(*statuses: int) -> dict[int | str, dict[str, Any]]:
@@ -60,6 +60,10 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(InvalidApiKey)
     async def invalid_key(request: Request, exc: InvalidApiKey) -> JSONResponse:
         return error_response(401, {"WWW-Authenticate": "APIKey"})
+
+    @app.exception_handler(UserNotFound)
+    async def user_not_found(request: Request, exc: UserNotFound) -> JSONResponse:
+        return error_response(404)
 
     @app.exception_handler(RequestValidationError)
     async def validation(request: Request, exc: RequestValidationError) -> JSONResponse:

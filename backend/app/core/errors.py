@@ -3,3 +3,7 @@
 
 class InvalidApiKey(Exception):
     """Ключ отсутствует или не определяет доступного пользователя."""
+
+
+class UserNotFound(Exception):
+    """Пользователь с указанным ID отсутствует."""

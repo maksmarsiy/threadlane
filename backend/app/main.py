@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api.errors import register_error_handlers
+from app.api.users import router as users_router
 from app.core.config import Settings
 from app.db.session import create_database_engine, create_session_factory
 
@@ -27,6 +28,7 @@ def create_app() -> FastAPI:
     """Собрать приложение с общими правилами маршрутизации и ответов."""
     app = FastAPI(title="Threadlane", lifespan=lifespan, redirect_slashes=False)
     register_error_handlers(app)
+    app.include_router(users_router)
     return app
 
 

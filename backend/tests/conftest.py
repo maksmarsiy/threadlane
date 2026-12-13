@@ -14,6 +14,8 @@ from sqlalchemy import Engine, create_engine
 from sqlalchemy.schema import CreateSchema, DropSchema
 
 from app.core.config import Settings
+from app.core.keys import key_digest
+from app.db.models import Follow, User
 from app.db.session import create_database_engine, create_session_factory
 from app.main import create_app
 
@@ -70,3 +72,21 @@ async def client(api: FastAPI) -> AsyncIterator[AsyncClient]:
         transport=ASGITransport(app=api), base_url="http://testserver"
     ) as http:
         yield http
+
+
+@pytest.fixture
+def users(api: FastAPI) -> None:
+    """Создать одноимённых читателей, взаимную подписку и отдельный профиль."""
+    with api.state.sessions.begin() as session:
+        first, second, third, fourth = [
+            User(id=i, name=name, api_key_hash=key_digest(f"fixture-{i}"))
+            for i, name in enumerate(["Анна", "Саша", "Саша", "Олег"], start=1)
+        ]
+        session.add_all(
+            [
+                Follow(follower=first, following=second),
+                Follow(follower=second, following=first),
+                Follow(follower=third, following=first),
+                fourth,
+            ]
+        )
