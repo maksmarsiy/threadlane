@@ -83,8 +83,6 @@ async def test_order_and_pagination_after_changes(
     assert await ids(client, "?offset=2&limit=2") == [2, 11]
     await client.delete(PATH + "/12/likes", headers=HEADERS)
     assert await ids(client) == expected
-    await client.delete("/api/users/2/follow", headers=HEADERS)
-    assert await ids(client) == [1, 11, 9, 7, 5, 3]
 
 
 @pytest.mark.anyio
@@ -153,3 +151,17 @@ async def test_empty_feed_and_errors(client: AsyncClient, users: None) -> None:
         response = await client.get(PATH + "?" + query, headers=HEADERS)
         assert response.status_code == 422
         assert response.json()["error_type"] == "ValidationError"
+
+
+@pytest.mark.anyio
+async def test_feed_after_last_unfollow_and_first_refollow(
+    client: AsyncClient, ranked: None
+) -> None:
+    """Свой автор входит в выборку ровно один раз независимо от числа подписок."""
+    path = "/api/users/2/follow"
+    assert (await client.delete(path, headers=HEADERS)).status_code == 200
+    own = [1, 11, 9, 7, 5, 3]
+    assert await ids(client) == own
+    assert await ids(client, "?offset=2&limit=3") == own[3:]
+    assert (await client.post(path, headers=HEADERS)).status_code == 200
+    assert await ids(client, "?offset=1&limit=3") == [1, 2, 12]

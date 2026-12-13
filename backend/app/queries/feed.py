@@ -2,7 +2,7 @@
 
 from collections.abc import Sequence
 
-from sqlalchemy import func, select
+from sqlalchemy import func, literal, select
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.selectable import CTE
 
@@ -13,12 +13,18 @@ type FeedRow = tuple[Tweet, str, list[int] | None, list[dict[str, object]] | Non
 
 def ranked_page(user_id: int, skip: int, limit: int | None) -> CTE:
     """Выбрать страницу до присоединения вложений, сохранив записи без лайков."""
-    authors = select(Follow.following_id).where(Follow.follower_id == user_id)
+    # PK подписок и запрет самоподписки гарантируют уникальность без DISTINCT.
+    authors = (
+        select(Follow.following_id)
+        .where(Follow.follower_id == user_id)
+        .union_all(select(literal(user_id)))
+        .subquery()
+    )
     score = func.count(Like.user_id).label("score")
     page = (
         select(Tweet.id, score)
         .outerjoin(Like, Like.tweet_id == Tweet.id)
-        .where((Tweet.author_id == user_id) | Tweet.author_id.in_(authors))
+        .join(authors, Tweet.author_id == authors.c.following_id)
         .group_by(Tweet.id)
         .order_by(score.desc(), Tweet.created_at.desc(), Tweet.id.desc())
     )
