@@ -37,3 +37,33 @@ async def test_routing_validation_and_unexpected_errors(
                 assert response.headers["Allow"] == "GET"
     assert "RuntimeError" in caplog.text
     assert "private" not in caplog.text
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("path", "allowed"),
+    [
+        ("/api/tweets", {"GET", "POST"}),
+        ("/api/tweets/1/likes", {"POST", "DELETE"}),
+        ("/api/users/1/follow", {"POST", "DELETE"}),
+    ],
+)
+async def test_method_not_allowed_lists_all_methods(
+    path: str, allowed: set[str]
+) -> None:
+    transport = ASGITransport(app=create_app())
+    async with AsyncClient(transport=transport, base_url="http://testserver") as client:
+        response = await client.put(path)
+    assert response.status_code == 405
+    assert response.json()["error_type"] == "MethodNotAllowed"
+    assert set(response.headers["Allow"].replace(",", " ").split()) == allowed
+
+
+@pytest.mark.anyio
+async def test_personalized_responses_are_not_cacheable(
+    client: AsyncClient, users: None
+) -> None:
+    for path in ("/api/users/me", "/api/users/2", "/api/tweets"):
+        response = await client.get(path, headers={"api-key": "fixture-1"})
+        assert response.status_code == 200
+        assert response.headers.get("Cache-Control") == "private, no-store"

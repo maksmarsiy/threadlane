@@ -1,12 +1,13 @@
 """Единое представление ошибок в HTTP и OpenAPI."""
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
-from fastapi import FastAPI, Request
+from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
+from fastapi.routing import APIRoute
 from starlette.exceptions import HTTPException
 from starlette.middleware.base import RequestResponseEndpoint
 
@@ -63,8 +64,14 @@ def error_response(
     return JSONResponse(error_body(status).model_dump(), status, headers)
 
 
-def register_error_handlers(app: FastAPI) -> None:
+def register_error_handlers(app: FastAPI, routers: Sequence[APIRouter]) -> None:
     """Перевести ошибки приложения, FastAPI и маршрутизатора в общий формат."""
+    # При 405 маршрутизатор сообщает методы только первого совпавшего маршрута.
+    allowed: dict[str, set[str]] = {}
+    for router in routers:
+        for route in router.routes:
+            if isinstance(route, APIRoute) and route.methods:
+                allowed.setdefault(route.path_format, set()).update(route.methods)
 
     @app.exception_handler(SelfFollow)
     async def self_follow(request: Request, exc: SelfFollow) -> JSONResponse:
@@ -104,6 +111,10 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException) -> JSONResponse:
         status = exc.status_code if exc.status_code in ERRORS else 500
+        route = request.scope.get("route")
+        if status == 405 and isinstance(route, APIRoute):
+            if methods := allowed.get(route.path_format):
+                return error_response(405, {"Allow": ", ".join(sorted(methods))})
         return error_response(status, exc.headers)
 
     @app.middleware("http")
@@ -115,8 +126,10 @@ def register_error_handlers(app: FastAPI) -> None:
             response = await call_next(request)
             # При большом Content-Length Starlette отдаёт 413 до обработчиков.
             if response.status_code == 413:
-                return error_response(413)
-            return response
+                response = error_response(413)
         except Exception as exc:
             logger.error("Внутренняя ошибка сервера (%s)", type(exc).__name__)
-            return error_response(500)
+            response = error_response(500)
+        if request.scope["path"].startswith("/api/"):
+            response.headers["Cache-Control"] = "private, no-store"
+        return response

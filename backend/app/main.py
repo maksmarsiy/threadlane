@@ -46,10 +46,10 @@ def create_app() -> FastAPI:
         static_url="/docs/assets",
         swagger_ui_parameters={"validatorUrl": None},
     )
-    register_error_handlers(app)
-    app.include_router(users_router)
-    app.include_router(tweets_router)
-    app.include_router(media_router)
+    routers = (users_router, tweets_router, media_router)
+    register_error_handlers(app, routers)
+    for router in routers:
+        app.include_router(router)
     return app
 
 
