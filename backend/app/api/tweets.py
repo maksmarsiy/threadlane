@@ -14,6 +14,7 @@ from app.api.dependencies import (
 from app.api.errors import error_responses
 from app.schemas.responses import SuccessResponse
 from app.schemas.tweets import TweetCreate, TweetCreated
+from app.services.likes import set_like
 from app.services.tweets import create_tweet, delete_tweet
 
 TweetId = Annotated[
@@ -54,4 +55,32 @@ def remove(
 ) -> SuccessResponse:
     """Удалить публикацию автора вместе с изображениями и лайками."""
     delete_tweet(session, user.id, tweet_id)
+    return SuccessResponse(result=True)
+
+
+@router.post(
+    "/{id}/likes",
+    summary="Поставить лайк",
+    dependencies=[Depends(limit_request_size)],
+    responses=error_responses(404),
+)
+def like(
+    tweet_id: TweetId, session: DatabaseSession, user: CurrentUser
+) -> SuccessResponse:
+    """Можно отметить и свою публикацию. Повторный лайк не дублируется."""
+    set_like(session, tweet_id, user.id, liked=True)
+    return SuccessResponse(result=True)
+
+
+@router.delete(
+    "/{id}/likes",
+    summary="Снять лайк",
+    dependencies=[Depends(limit_request_size)],
+    responses=error_responses(404),
+)
+def unlike(
+    tweet_id: TweetId, session: DatabaseSession, user: CurrentUser
+) -> SuccessResponse:
+    """Снять только свой лайк. Отсутствие отметки допустимо."""
+    set_like(session, tweet_id, user.id, liked=False)
     return SuccessResponse(result=True)
