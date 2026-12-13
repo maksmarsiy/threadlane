@@ -1,0 +1,14 @@
+"""Общий формат отпечатков и набор демонстрационных профилей."""
+
+from hashlib import sha256
+
+DEMO_USERS = (
+    ("Анна", "test"),
+    ("Михаил", "demo-mikhail"),
+    ("Ольга", "demo-olga"),
+)
+
+
+def key_digest(key: str) -> str:
+    """Получить отпечаток ключа для хранения и поиска пользователя."""
+    return sha256(key.encode()).hexdigest()

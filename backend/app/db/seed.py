@@ -1,12 +1,11 @@
 """Однократное заполнение пустой демонстрационной базы."""
 
-from hashlib import sha256
-
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings
+from app.core.keys import DEMO_USERS, key_digest
 from app.db.models import Follow, Like, Tweet, User, bootstrap_state
 from app.db.session import create_database_engine, create_session_factory
 
@@ -14,12 +13,7 @@ from app.db.session import create_database_engine, create_session_factory
 def add_demo_data(session: Session) -> None:
     """Добавить профили, подписки и публикации с разным числом лайков."""
     anna, mikhail, olga = (
-        User(name=name, api_key_hash=sha256(key.encode()).hexdigest())
-        for name, key in [
-            ("Анна", "test"),
-            ("Михаил", "demo-mikhail"),
-            ("Ольга", "demo-olga"),
-        ]
+        User(name=name, api_key_hash=key_digest(key)) for name, key in DEMO_USERS
     )
     session.add_all(
         [

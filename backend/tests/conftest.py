@@ -1,18 +1,21 @@
 """Изолировать каждый интеграционный тест в собственной схеме PostgreSQL."""
 
 import os
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from uuid import uuid4
 
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.schema import CreateSchema, DropSchema
 
 from app.core.config import Settings
-from app.db.session import create_database_engine
+from app.db.session import create_database_engine, create_session_factory
+from app.main import create_app
 
 
 @pytest.fixture
@@ -45,3 +48,25 @@ def db_engine(alembic_config: Config) -> Iterator[Engine]:
                 connection.execute(DropSchema(schema, cascade=True))
     finally:
         admin.dispose()
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"
+
+
+@pytest.fixture
+def api(db_engine: Engine) -> FastAPI:
+    """Подключить приложение к изолированной схеме без запуска рабочего пула."""
+    app = create_app()
+    app.state.sessions = create_session_factory(db_engine)
+    app.state.demo = False
+    return app
+
+
+@pytest.fixture
+async def client(api: FastAPI) -> AsyncIterator[AsyncClient]:
+    async with AsyncClient(
+        transport=ASGITransport(app=api), base_url="http://testserver"
+    ) as http:
+        yield http

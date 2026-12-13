@@ -1,5 +1,33 @@
 """Точка входа ASGI-приложения Threadlane."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
-app = FastAPI(title="Threadlane")
+from app.api.errors import register_error_handlers
+from app.core.config import Settings
+from app.db.session import create_database_engine, create_session_factory
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Использовать один пул соединений на время работы приложения."""
+    settings = Settings()
+    engine = create_database_engine(settings)
+    try:
+        app.state.sessions = create_session_factory(engine)
+        app.state.demo = settings.threadlane_mode == "demo"
+        yield
+    finally:
+        engine.dispose()
+
+
+def create_app() -> FastAPI:
+    """Собрать приложение с общими правилами маршрутизации и ответов."""
+    app = FastAPI(title="Threadlane", lifespan=lifespan, redirect_slashes=False)
+    register_error_handlers(app)
+    return app
+
+
+app = create_app()
