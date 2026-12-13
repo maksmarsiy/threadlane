@@ -5,6 +5,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi_offline import FastAPIOffline
 
 from app.api.errors import register_error_handlers
 from app.api.media import router as media_router
@@ -38,7 +39,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 def create_app() -> FastAPI:
     """Собрать приложение с общими правилами маршрутизации и ответов."""
-    app = FastAPI(title="Threadlane", lifespan=lifespan, redirect_slashes=False)
+    app = FastAPIOffline(
+        title="Threadlane",
+        lifespan=lifespan,
+        redirect_slashes=False,
+        static_url="/docs/assets",
+        swagger_ui_parameters={"validatorUrl": None},
+    )
     register_error_handlers(app)
     app.include_router(users_router)
     app.include_router(tweets_router)

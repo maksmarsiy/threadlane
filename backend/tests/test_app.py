@@ -1,7 +1,9 @@
 """Проверка запуска каркаса приложения через HTTP-интерфейс."""
 
 import asyncio
+import re
 
+import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.main import app
@@ -20,6 +22,27 @@ def test_app_serves_openapi_schema() -> None:
         assert response.json()["info"]["title"] == "Threadlane"
 
     asyncio.run(check_schema())
+
+
+@pytest.mark.anyio
+async def test_swagger_uses_only_local_assets() -> None:
+    """Swagger должен открываться без CDN и стороннего валидатора."""
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        page = await client.get("/docs")
+        assert page.status_code == 200
+        assets = re.findall(r'(?:src|href)="([^"]+)"', page.text)
+        assert any(path.endswith(".js") for path in assets)
+        assert any(path.endswith(".css") for path in assets)
+        for path in assets:
+            assert path.startswith("/docs/")
+            response = await client.get(path)
+            assert response.status_code == 200
+            assert response.content
+            assert "text/html" not in response.headers["content-type"]
+        assert "/openapi.json" in page.text
+        assert '"validatorUrl": null' in page.text
 
 
 def test_user_openapi_contract() -> None:
