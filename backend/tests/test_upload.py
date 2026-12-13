@@ -7,6 +7,7 @@ import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient
 from PIL import Image
+from PIL.PngImagePlugin import PngInfo
 from sqlalchemy import select
 
 from app.core.errors import FileTooLarge, InvalidImage
@@ -32,9 +33,23 @@ def test_decode_and_reject_truncated_image(fmt: str) -> None:
         image_type(data[: len(data) // 2])
 
 
+def test_png_requires_complete_end_chunk() -> None:
+    data = picture()
+    for broken in [data[:-1], data[:-4], data[:-1] + b"\x00"]:
+        with pytest.raises(InvalidImage):
+            image_type(broken)
+
+
 def test_image_limits(monkeypatch: pytest.MonkeyPatch) -> None:
     data = picture()
-    assert image_type(data.ljust(MAX_FILE_SIZE, b"x")) == "image/png"
+    # Дополнительный блок PNG содержит 12 служебных байтов.
+    info = PngInfo()
+    info.add(b"paDd", bytes(MAX_FILE_SIZE - len(data) - 12))
+    stream = BytesIO()
+    with Image.new("RGB", (4, 3)) as pixels:
+        pixels.save(stream, format="PNG", pnginfo=info)
+    assert len(stream.getvalue()) == MAX_FILE_SIZE
+    assert image_type(stream.getvalue()) == "image/png"
     with pytest.raises(FileTooLarge):
         image_type(bytes(MAX_FILE_SIZE + 1))
     monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 4)
@@ -68,6 +83,7 @@ async def test_bad_uploads_leave_no_records(
         (b"<svg/>", 415, "UnsupportedMediaType"),
         (picture("GIF"), 415, "UnsupportedMediaType"),
         (picture()[:40], 422, "ValidationError"),
+        (picture()[:-1], 422, "ValidationError"),
         (bytes(MAX_FILE_SIZE + 1), 413, "FileTooLarge"),
     ]:
         response = await client.post(

@@ -12,6 +12,8 @@ from app.db.models import Media
 from app.queries.media import delete_abandoned, published_image
 
 MAX_FILE_SIZE = 5 * 1024 * 1024
+# У пустого заключительного блока IEND фиксированные длина и CRC.
+PNG_END = bytes.fromhex("00000000 49454e44 ae426082")
 IMAGE_TYPES = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
 
 
@@ -31,6 +33,8 @@ def image_type(content: bytes) -> str:
     try:
         with Image.open(BytesIO(content), formats=formats) as image:
             if image.format is None:
+                raise InvalidImage
+            if image.format == "PNG" and not content.endswith(PNG_END):
                 raise InvalidImage
             mime = IMAGE_TYPES[image.format]
             # Не допускать превышения порога Pillow и при анимации.
