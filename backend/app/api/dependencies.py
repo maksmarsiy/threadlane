@@ -3,7 +3,7 @@
 from collections.abc import Iterator
 from typing import Annotated
 
-from fastapi import Depends, Request
+from fastapi import Depends, HTTPException, Request
 from fastapi.security import APIKeyHeader
 from sqlalchemy.orm import Session
 
@@ -40,3 +40,19 @@ def current_user(
 
 
 CurrentUser = Annotated[User, Depends(current_user)]
+
+
+def validate_id(value: str) -> str:
+    """Отсеять дробную запись вроде 1.0 до приведения к int."""
+    if not value.isascii() or not value.isdecimal():
+        raise ValueError("ID должен состоять из цифр")
+    return value
+
+
+async def limit_request_size(request: Request) -> None:
+    """Проверить объём даже у запроса без Content-Length и ожидаемого тела."""
+    size = 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > 64 * 1024:
+            raise HTTPException(status_code=413)

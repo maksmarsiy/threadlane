@@ -10,13 +10,19 @@ from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException
 from starlette.middleware.base import RequestResponseEndpoint
 
-from app.core.errors import InvalidApiKey, SelfFollow, UserNotFound
+from app.core.errors import (
+    Forbidden,
+    InvalidApiKey,
+    MediaConflict,
+    NotFound,
+    SelfFollow,
+)
 from app.schemas.responses import ErrorResponse
 
 logger = logging.getLogger(__name__)
 
 ERRORS = {
-    400: ("BadRequest", "Для подписки или отписки укажите другого пользователя."),
+    400: ("BadRequest", "Некорректный запрос."),
     401: ("InvalidApiKey", "Ключ API отсутствует или недействителен."),
     403: ("Forbidden", "Недостаточно прав."),
     404: ("NotFound", "Запрошенный ресурс не найден."),
@@ -65,8 +71,16 @@ def register_error_handlers(app: FastAPI) -> None:
     async def invalid_key(request: Request, exc: InvalidApiKey) -> JSONResponse:
         return error_response(401, {"WWW-Authenticate": "APIKey"})
 
-    @app.exception_handler(UserNotFound)
-    async def user_not_found(request: Request, exc: UserNotFound) -> JSONResponse:
+    @app.exception_handler(Forbidden)
+    async def forbidden(request: Request, exc: Forbidden) -> JSONResponse:
+        return error_response(403)
+
+    @app.exception_handler(MediaConflict)
+    async def media_conflict(request: Request, exc: MediaConflict) -> JSONResponse:
+        return error_response(409)
+
+    @app.exception_handler(NotFound)
+    async def not_found(request: Request, exc: NotFound) -> JSONResponse:
         return error_response(404)
 
     @app.exception_handler(RequestValidationError)
@@ -84,7 +98,11 @@ def register_error_handlers(app: FastAPI) -> None:
     ) -> Response:
         # Стандартный обработчик 500 повторно передаёт исключение в журнал ASGI.
         try:
-            return await call_next(request)
+            response = await call_next(request)
+            # При большом Content-Length Starlette отдаёт 413 до обработчиков.
+            if response.status_code == 413:
+                return error_response(413)
+            return response
         except Exception as exc:
             logger.error("Внутренняя ошибка сервера (%s)", type(exc).__name__)
             return error_response(500)

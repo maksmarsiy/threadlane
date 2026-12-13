@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api.errors import register_error_handlers
+from app.api.tweets import router as tweets_router
 from app.api.users import router as users_router
 from app.core.config import Settings
 from app.db.session import create_database_engine, create_session_factory
@@ -29,6 +30,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Threadlane", lifespan=lifespan, redirect_slashes=False)
     register_error_handlers(app)
     app.include_router(users_router)
+    app.include_router(tweets_router)
     return app
 
 

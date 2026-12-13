@@ -2,38 +2,26 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Request
+from fastapi import APIRouter, Depends, Path
 from pydantic import BeforeValidator
 
-from app.api.dependencies import CurrentUser, DatabaseSession
+from app.api.dependencies import (
+    CurrentUser,
+    DatabaseSession,
+    limit_request_size,
+    validate_id,
+)
 from app.api.errors import error_responses
 from app.schemas.responses import SuccessResponse
 from app.schemas.users import ProfileResponse
 from app.services.follows import set_following
 from app.services.users import get_profile, require_user
 
-
-def validate_id(value: str) -> str:
-    """Отсеять дробную запись вроде 1.0 до приведения к int."""
-    if not value.isascii() or not value.isdecimal():
-        raise ValueError("ID должен состоять из цифр")
-    return value
-
-
 UserId = Annotated[
     int,
     Path(alias="id", gt=0, description="ID пользователя"),
     BeforeValidator(validate_id),
 ]
-
-
-async def limit_request_size(request: Request) -> None:
-    """Проверить объём даже у запроса без Content-Length и ожидаемого тела."""
-    size = 0
-    async for chunk in request.stream():
-        size += len(chunk)
-        if size > 64 * 1024:
-            raise HTTPException(status_code=413)
 
 
 router = APIRouter(
