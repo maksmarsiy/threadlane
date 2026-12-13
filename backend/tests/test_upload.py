@@ -25,6 +25,14 @@ def picture(fmt: str = "PNG") -> bytes:
     return stream.getvalue()
 
 
+def stereo_mpo() -> bytes:
+    """Декодер JPEG распознаёт стереопару как отдельный формат MPO."""
+    stream = BytesIO()
+    with Image.new("RGB", (4, 3)) as left, Image.new("RGB", (4, 3), "red") as right:
+        left.save(stream, format="MPO", save_all=True, append_images=[right])
+    return stream.getvalue()
+
+
 @pytest.mark.parametrize("fmt", ["JPEG", "PNG", "WEBP"])
 def test_decode_and_reject_truncated_image(fmt: str) -> None:
     data = picture(fmt)
@@ -82,6 +90,7 @@ async def test_bad_uploads_leave_no_records(
         (b"", 422, "ValidationError"),
         (b"<svg/>", 415, "UnsupportedMediaType"),
         (picture("GIF"), 415, "UnsupportedMediaType"),
+        (stereo_mpo(), 415, "UnsupportedMediaType"),
         (picture()[:40], 422, "ValidationError"),
         (picture()[:-1], 422, "ValidationError"),
         (bytes(MAX_FILE_SIZE + 1), 413, "FileTooLarge"),

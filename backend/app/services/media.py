@@ -36,7 +36,9 @@ def image_type(content: bytes) -> str:
                 raise InvalidImage
             if image.format == "PNG" and not content.endswith(PNG_END):
                 raise InvalidImage
-            mime = IMAGE_TYPES[image.format]
+            mime = IMAGE_TYPES.get(image.format)
+            if mime is None:
+                raise UnsupportedImage
             # Не допускать превышения порога Pillow и при анимации.
             pixels = image.width * image.height * getattr(image, "n_frames", 1)
             if Image.MAX_IMAGE_PIXELS is not None and pixels > Image.MAX_IMAGE_PIXELS:
