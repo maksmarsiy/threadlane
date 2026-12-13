@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import InvalidApiKey
 from app.db.models import User
+from app.db.session import MAX_CONNECTIONS
 from app.services.users import identify_user
 
 api_key = APIKeyHeader(
@@ -25,7 +26,10 @@ def get_session(request: Request) -> Iterator[Session]:
         yield session
 
 
-DatabaseSession = Annotated[Session, Depends(get_session, scope="function")]
+# Все маршруты ждут свободного места в пуле до занятия рабочего потока.
+DatabaseSession = Annotated[
+    Session, Depends(get_session, scope="function", max_concurrency=MAX_CONNECTIONS)
+]
 
 
 def current_user(

@@ -5,11 +5,19 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings
 
+POOL_SIZE = 5
+MAX_OVERFLOW = 10
+MAX_CONNECTIONS = POOL_SIZE + MAX_OVERFLOW
+
 
 def create_database_engine(settings: Settings) -> Engine:
     """Проверять соединения при выдаче из пула и скрывать параметры SQL в ошибках."""
     return create_engine(
-        settings.database_url, pool_pre_ping=True, hide_parameters=True
+        settings.database_url,
+        pool_size=POOL_SIZE,
+        max_overflow=MAX_OVERFLOW,
+        pool_pre_ping=True,
+        hide_parameters=True,
     )
 
 
