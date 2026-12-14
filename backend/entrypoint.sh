@@ -1,8 +1,13 @@
 #!/bin/sh
 set -eu
 
-if [ -f frontend-mode ] && [ "$(cat frontend-mode)" != "${THREADLANE_MODE:-production}" ]; then
-    echo "Режим frontend не совпадает с режимом приложения. Пересоберите образ." >&2
+# Compose задаёт ожидаемый режим независимо от маркера сборки в образе.
+case "${THREADLANE_MODE:-}" in
+    production|demo) ;;
+    *) echo "Не задан допустимый режим запуска Threadlane." >&2; exit 1 ;;
+esac
+if [ ! -f frontend-mode ] || [ "$(cat frontend-mode)" != "$THREADLANE_MODE" ]; then
+    echo "Маркер frontend отсутствует или не соответствует режиму запуска. Пересоберите образ." >&2
     exit 1
 fi
 

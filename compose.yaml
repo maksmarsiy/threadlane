@@ -19,6 +19,7 @@ services:
       args:
         THREADLANE_MODE: demo
     environment:
+      THREADLANE_MODE: demo
       POSTGRES_HOST: db
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-threadlane-demo-only}
     depends_on:
