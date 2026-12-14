@@ -3,6 +3,8 @@
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from os import getenv
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi_offline import FastAPIOffline
@@ -15,6 +17,7 @@ from app.core.config import Settings
 from app.core.signing import load_signing_key
 from app.db.session import create_database_engine, create_session_factory
 from app.services.maintenance import maintain_uploads
+from app.web import mount_web
 
 
 @asynccontextmanager
@@ -37,7 +40,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         engine.dispose()
 
 
-def create_app() -> FastAPI:
+def create_app(frontend: Path | None = None) -> FastAPI:
     """Собрать приложение с общими правилами маршрутизации и ответов."""
     app = FastAPIOffline(
         title="Threadlane",
@@ -50,7 +53,9 @@ def create_app() -> FastAPI:
     register_error_handlers(app, routers)
     for router in routers:
         app.include_router(router)
+    mount_web(app, frontend)
     return app
 
 
-app = create_app()
+frontend_dir = getenv("THREADLANE_FRONTEND_DIR")
+app = create_app(Path(frontend_dir) if frontend_dir else None)

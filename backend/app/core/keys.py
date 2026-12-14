@@ -5,7 +5,7 @@ from hashlib import sha256
 DEMO_USERS = (
     ("Диана", "test"),
     ("Максим", "demo-mikhail"),
-    ("Ольга", "demo-olga"),
+    ("Оксана", "demo-olga"),
 )
 
 

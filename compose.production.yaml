@@ -1,0 +1,19 @@
+services:
+  db:
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Задайте пароль PostgreSQL}
+  app:
+    restart: unless-stopped
+    build:
+      args:
+        THREADLANE_MODE: production
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Задайте пароль PostgreSQL}
+      MEDIA_SIGNING_KEY_FILE: /run/secrets/media_signing_key
+    secrets:
+      - media_signing_key
+
+secrets:
+  media_signing_key:
+    file: ${THREADLANE_SIGNING_KEY_FILE:?Укажите путь к файлу ключа подписи}

@@ -32,7 +32,7 @@ class ProfileResponse(SuccessResponse):
                         "id": 1,
                         "name": "Диана",
                         "followers": [{"id": 2, "name": "Максим"}],
-                        "following": [{"id": 3, "name": "Ольга"}],
+                        "following": [{"id": 3, "name": "Оксана"}],
                     },
                 }
             ]

@@ -9,7 +9,7 @@ export const demos =
     ? [
         { id: 1, name: 'Диана', key: 'test' },
         { id: 2, name: 'Максим', key: 'demo-mikhail' },
-        { id: 3, name: 'Ольга', key: 'demo-olga' },
+        { id: 3, name: 'Оксана', key: 'demo-olga' },
       ]
     : []
 

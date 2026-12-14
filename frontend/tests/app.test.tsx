@@ -281,7 +281,7 @@ it('перечитывает ленту даже при отправке до о
 })
 
 it('перезагружает актуальную ленту трёх пользователей и ждёт уже отправленный лайк', async () => {
-  const people = [diana, maksim, { id: 3, name: 'Ольга' }]
+  const people = [diana, maksim, { id: 3, name: 'Оксана' }]
   const credentials = ['test', 'demo-mikhail', 'demo-olga']
   const pendingWrite = Promise.withResolvers<void>()
   const writeStarted = Promise.withResolvers<void>()
@@ -334,17 +334,17 @@ it('перезагружает актуальную ленту трёх поль
   await screen.findByText('Лента Максим')
   await user.click(await heart(1, false))
   await heart(2, true)
-  await pick('Максим', 'Ольга')
-  await screen.findByText('Лента Ольга')
+  await pick('Максим', 'Оксана')
+  await screen.findByText('Лента Оксана')
   await user.click(await heart(2, false))
   await heart(3, true)
-  await pick('Ольга', 'Диана')
+  await pick('Оксана', 'Диана')
   await screen.findByText('Лента Диана')
   await heart(3, true)
-  expect(screen.queryByText('Лента Ольга')).toBeNull()
+  expect(screen.queryByText('Лента Оксана')).toBeNull()
   const image = button('Открыть вложение 1 из 1').querySelector('img')
   expect(image).toHaveAttribute('src', '/media/example-1')
-  expect(methods).toEqual(['POST Диана', 'POST Максим', 'POST Ольга'])
+  expect(methods).toEqual(['POST Диана', 'POST Максим', 'POST Оксана'])
   const reads = mock.mock.calls.filter(([url]) => url.endsWith('/me') || url === feed)
   const usedKeys = reads
     .filter(([url]) => url.endsWith('/me'))

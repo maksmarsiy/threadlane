@@ -12,29 +12,29 @@ from app.db.session import create_database_engine, create_session_factory
 
 def add_demo_data(session: Session) -> None:
     """Добавить профили, подписки и публикации с разным числом лайков."""
-    diana, maksim, olga = (
+    diana, maksim, oksana = (
         User(name=name, api_key_hash=key_digest(key)) for name, key in DEMO_USERS
     )
     session.add_all(
         [
             Follow(follower=diana, following=maksim),
-            Follow(follower=diana, following=olga),
+            Follow(follower=diana, following=oksana),
             Follow(follower=maksim, following=diana),
-            Follow(follower=olga, following=maksim),
+            Follow(follower=oksana, following=maksim),
         ]
     )
     posts = [
         (diana, "Собрала вопросы к сегодняшней встрече. Добавьте свои до обеда."),
         (maksim, "Проверил сценарий первого запуска с чистой базой."),
-        (olga, "Выложила заметки с демонстрации в общую папку."),
+        (oksana, "Выложила заметки с демонстрации в общую папку."),
         (maksim, "Нашёл пример для раздела о пагинации."),
-        (olga, "На следующей встрече покажу черновик материалов."),
+        (oksana, "На следующей встрече покажу черновик материалов."),
         (maksim, "Добавил в план отдельную проверку восстановления данных."),
-        (olga, "Спасибо за комментарии к вчерашней демонстрации."),
+        (oksana, "Спасибо за комментарии к вчерашней демонстрации."),
         (maksim, "Собрал список повторяющихся вопросов команды."),
-        (olga, "Уточнила расписание тестовых запусков."),
+        (oksana, "Уточнила расписание тестовых запусков."),
         (maksim, "Освободилось время для парной проверки во второй половине дня."),
-        (olga, "Завтра начнём с результатов проверки сборки."),
+        (oksana, "Завтра начнём с результатов проверки сборки."),
         (maksim, "Подготовил небольшой набор данных для показа ленты."),
     ]
     tweets = [Tweet(author=author, content=content) for author, content in posts]
@@ -42,7 +42,7 @@ def add_demo_data(session: Session) -> None:
     session.add_all(
         [
             Like(tweet=tweets[1], user=diana),
-            Like(tweet=tweets[1], user=olga),
+            Like(tweet=tweets[1], user=oksana),
             Like(tweet=tweets[2], user=maksim),
         ]
     )
