@@ -1,7 +1,7 @@
 import { refreshFeed } from '../feed/queries'
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ApiError, message } from '../api'
+import { ApiError, message, UnknownMutationError } from '../api'
 import { useSession } from '../session/Session'
 
 export const maxLength = 4096
@@ -38,6 +38,7 @@ export function useDraft(done: () => void) {
   const [text, setText] = useState('')
   const [files, setFiles] = useState<Attachment[]>([])
   const [error, setError] = useState('')
+  const [uncertain, setUncertain] = useState(false)
   const resources = useRef(new Map<AbortController, Attachment>())
   useEffect(() => {
     const current = resources.current
@@ -102,6 +103,11 @@ export function useDraft(done: () => void) {
       return api.publish(text, ids)
     },
     onError: (failure) => {
+      if (failure instanceof UnknownMutationError) {
+        setUncertain(true)
+        void refreshFeed(client)
+        return
+      }
       if (failure instanceof ApiError && [403, 404, 409].includes(failure.status) && files.length) {
         setFiles((all) =>
           all.map((item) => ({ ...item, id: undefined, error: 'Загрузите файл повторно.' })),
@@ -115,10 +121,11 @@ export function useDraft(done: () => void) {
       setFiles([])
       setText('')
       setError('')
+      setUncertain(false)
       void refreshFeed(client)
       done()
     },
   })
-  return { text, setText, files, choose, remove, publish, error, setError }
+  return { text, setText, files, choose, remove, publish, error, setError, uncertain }
 }
 export type Draft = ReturnType<typeof useDraft>

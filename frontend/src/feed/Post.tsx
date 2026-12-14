@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Ellipsis, Heart, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { message, type Tweet } from '../api'
+import { message, UnknownMutationError, type Tweet } from '../api'
 import { useSession } from '../session/Session'
 import { Avatar, Dialog } from '../ui/Common'
 import { Media } from './Media'
@@ -23,6 +23,9 @@ function Delete({ id }: { id: number }) {
   const remove = useMutation({
     mutationFn: () => api.remove(id),
     onSuccess: () => refreshFeed(client),
+    onError: (error) => {
+      if (error instanceof UnknownMutationError) void refreshFeed(client)
+    },
   })
   function close() {
     if (!remove.isPending) setOpen(false)
@@ -54,7 +57,9 @@ function Delete({ id }: { id: number }) {
             </button>
             <button
               className="btn danger"
-              disabled={remove.isPending || remove.isSuccess}
+              disabled={
+                remove.isPending || remove.isSuccess || remove.error instanceof UnknownMutationError
+              }
               onClick={() => remove.mutate()}
             >
               <Trash2 />
@@ -75,6 +80,9 @@ export function Post({ tweet }: { tweet: Tweet }) {
   const reaction = useMutation({
     mutationFn: () => api.like(id, !liked),
     onSuccess: () => refreshFeed(client),
+    onError: (error) => {
+      if (error instanceof UnknownMutationError) void refreshFeed(client)
+    },
   })
   return (
     <article

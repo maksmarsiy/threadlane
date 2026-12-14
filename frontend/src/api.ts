@@ -17,7 +17,15 @@ export class ApiError extends Error {
   }
 }
 
-/** Один API-клиент на сеанс. Чтение отменяется, отправленная запись завершается. */
+export class UnknownMutationError extends Error {
+  constructor(cause: unknown) {
+    super('Сервер не подтвердил результат. Действие могло выполниться.', { cause })
+  }
+}
+
+export const writeTimeoutMs = 15_000
+
+/** При смене сеанса чтения отменяются, а для уже отправленных мутаций ждём ответа или тайм-аута. */
 export function createApi(key: string, expired: () => void) {
   const session = new AbortController()
   const writes = new Set<Promise<unknown>>()
@@ -25,13 +33,13 @@ export function createApi(key: string, expired: () => void) {
     path: string,
     method = 'GET',
     body?: FormData | string,
-    signal?: AbortSignal | null,
+    signal?: AbortSignal,
+    writing = false,
   ): Promise<T> {
     session.signal.throwIfAborted()
-    const combined =
-      signal === null
-        ? undefined
-        : AbortSignal.any(signal ? [session.signal, signal] : [session.signal])
+    const combined = writing
+      ? signal
+      : AbortSignal.any(signal ? [session.signal, signal] : [session.signal])
     const headers = new Headers({ 'api-key': key })
     if (typeof body === 'string') headers.set('Content-Type', 'application/json')
     const response = await fetch('/api/' + path, {
@@ -48,14 +56,26 @@ export function createApi(key: string, expired: () => void) {
     const data = (await response.json()) as T & { result: boolean; error_message?: string }
     session.signal.throwIfAborted()
     combined?.throwIfAborted()
-    if (!response.ok || data.result !== true)
+    if (!response.ok || data.result !== true) {
+      // Только явный клиентский отказ по контракту считается подтверждённым.
+      if (writing && !(response.status >= 400 && response.status < 500 && data.result === false))
+        throw new Error('Нет подтверждения результата записи')
       throw new ApiError(response.status, data.error_message || 'Ошибка сервера.')
+    }
     return data
   }
 
   function write<T>(path: string, method: 'POST' | 'DELETE', body?: string) {
     // Отмена fetch не откатывает транзакцию, уже начатую на сервере.
-    const response = request<T>(path, method, body, null)
+    const deadline = new AbortController()
+    const timer = setTimeout(() => deadline.abort(), writeTimeoutMs)
+    const response = request<T>(path, method, body, deadline.signal, true)
+      .catch((error: unknown) => {
+        session.signal.throwIfAborted()
+        if (error instanceof ApiError) throw error
+        throw new UnknownMutationError(error)
+      })
+      .finally(() => clearTimeout(timer))
     writes.add(response)
     const remove = () => writes.delete(response)
     void response.then(remove, remove)
@@ -96,6 +116,7 @@ export function createApi(key: string, expired: () => void) {
 }
 export type Api = ReturnType<typeof createApi>
 export function message(error: unknown) {
+  if (error instanceof UnknownMutationError) return error.message + ' Проверьте актуальные данные.'
   return error instanceof ApiError
     ? error.message
     : 'Не удалось получить ответ сервера. Проверьте соединение и повторите попытку.'

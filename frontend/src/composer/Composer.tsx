@@ -7,7 +7,7 @@ import s from './Composer.module.css'
 
 export function Composer({ draft, expand }: { draft: Draft; expand?: () => void }) {
   const { me } = useSession()
-  const { text, files, error, setError, publish } = draft
+  const { text, files, error, setError, publish, uncertain } = draft
   const textarea = useRef<HTMLTextAreaElement>(null)
   const picker = useRef<HTMLInputElement>(null)
   const replace = useRef<number | undefined>(undefined)
@@ -85,7 +85,10 @@ export function Composer({ draft, expand }: { draft: Draft; expand?: () => void 
       </div>
       <Attachments draft={draft} pick={pick} afterRemove={() => add.current?.focus()} />
       <p id={hint} className="error" tabIndex={-1} ref={errors} role="alert">
-        {error}
+        {error ||
+          (uncertain
+            ? 'Сервер не подтвердил публикацию. Черновик сохранён. Проверьте ленту перед повтором: запись могла быть добавлена.'
+            : '')}
       </p>
       <div className={s.actions}>
         <input
@@ -122,7 +125,7 @@ export function Composer({ draft, expand }: { draft: Draft; expand?: () => void 
           className={text.trim() && !loading ? 'btn primary' : 'btn'}
           disabled={busy || loading}
         >
-          {busy ? 'Публикуем…' : 'Опубликовать'}
+          {busy ? 'Публикуем…' : uncertain ? 'Всё равно опубликовать' : 'Опубликовать'}
         </button>
       </div>
     </form>

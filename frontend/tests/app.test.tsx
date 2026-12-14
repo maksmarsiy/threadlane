@@ -412,3 +412,49 @@ it('использует демопрофиль по умолчанию при �
   await screen.findByText('Пока нет публикаций')
   expect(new Headers(mock.mock.calls[0]?.[1].headers).get('api-key')).toBe('test')
 })
+
+it('сохраняет черновик и предлагает проверить ленту, если ответ на публикацию потерян', async () => {
+  let published = false
+  let attempts = 0
+  const { user } = start((path, init) => {
+    if (path.endsWith('/me')) return ok({ user: me })
+    if (path === feed) return ok({ tweets: published ? [post] : [] })
+    if (path === '/api/tweets' && init.method === 'POST') {
+      attempts++
+      published = true
+      return Promise.reject(new TypeError('Network connection lost'))
+    }
+    return fail(404)
+  })
+  const editor = await screen.findByRole('textbox')
+  await user.type(editor, post.content)
+  await user.click(button('Опубликовать'))
+
+  expect(await screen.findByText(/Сервер не подтвердил публикацию/)).toBeVisible()
+  expect(await screen.findByText(post.content, { selector: 'article p' })).toBeVisible()
+  expect(editor).toHaveValue(post.content)
+  expect(attempts).toBe(1)
+  await user.type(editor, '!')
+  expect(screen.getByText(/Проверьте ленту перед повтором/)).toBeVisible()
+  expect(button('Всё равно опубликовать')).toBeEnabled()
+})
+
+it('сверяет состояние ленты после неопределённого результата удаления', async () => {
+  let deleted = false
+  let attempts = 0
+  const { user } = start((path, init) => {
+    if (path.endsWith('/me')) return ok({ user: me })
+    if (path === feed) return ok({ tweets: deleted ? [] : [post] })
+    if (path === '/api/tweets/1' && init.method === 'DELETE') {
+      deleted = true
+      attempts++
+      return Promise.resolve(new Response('Bad Gateway', { status: 502 }))
+    }
+    return fail(404)
+  })
+
+  await user.click(await screen.findByRole('button', { name: 'Удалить публикацию' }))
+  await user.click(button('Удалить'))
+  expect(await screen.findByText('Пока нет публикаций')).toBeVisible()
+  expect(attempts).toBe(1)
+})

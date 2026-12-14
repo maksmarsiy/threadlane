@@ -2,7 +2,7 @@ import { refreshFeed } from '../feed/queries'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Plus } from 'lucide-react'
 import { Link, useParams } from 'react-router'
-import { ApiError, message, type Person, type Profile } from '../api'
+import { ApiError, message, UnknownMutationError, type Person, type Profile } from '../api'
 import { useSession } from '../session/Session'
 import { Avatar, Failure, Loading } from '../ui/Common'
 import s from './Profile.module.css'
@@ -37,10 +37,14 @@ function Relations({ profile }: { profile: Profile }) {
   const { me, api } = useSession()
   const client = useQueryClient()
   const following = profile.followers.some((person) => person.id === me.id)
+  const refresh = () =>
+    Promise.all([client.invalidateQueries({ queryKey: ['profile'] }), refreshFeed(client)])
   const action = useMutation({
     mutationFn: () => api.follow(profile.id, !following),
-    onSuccess: () =>
-      Promise.all([client.invalidateQueries({ queryKey: ['profile'] }), refreshFeed(client)]),
+    onSuccess: refresh,
+    onError: (error) => {
+      if (error instanceof UnknownMutationError) void refresh()
+    },
   })
   return (
     <>
