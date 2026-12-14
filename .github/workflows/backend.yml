@@ -1,4 +1,4 @@
-name: Backend checks
+name: Threadlane checks
 
 on:
   push:
@@ -58,3 +58,35 @@ jobs:
           uv run --no-sync pytest --cov=app --cov-branch \
             --cov-report=term-missing \
             --cov-report="markdown-append:$GITHUB_STEP_SUMMARY"
+
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.24.0"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        mode: [production, demo]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build application image
+        env:
+          THREADLANE_MODE: ${{ matrix.mode }}
+        run: docker build --build-arg "THREADLANE_MODE=$THREADLANE_MODE" .
