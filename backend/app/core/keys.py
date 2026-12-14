@@ -3,8 +3,8 @@
 from hashlib import sha256
 
 DEMO_USERS = (
-    ("Анна", "test"),
-    ("Михаил", "demo-mikhail"),
+    ("Диана", "test"),
+    ("Максим", "demo-mikhail"),
     ("Ольга", "demo-olga"),
 )
 

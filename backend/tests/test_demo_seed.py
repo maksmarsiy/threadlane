@@ -35,7 +35,11 @@ def test_concurrent_demo_start_seeds_once(db_engine: Engine) -> None:
 
     with sessions() as session:
         users = session.scalars(select(User)).all()
-        assert len(users) == 3
+        assert {user.api_key_hash: user.name for user in users} == {
+            sha256(b"test").hexdigest(): "Диана",
+            sha256(b"demo-mikhail").hexdigest(): "Максим",
+            sha256(b"demo-olga").hexdigest(): "Ольга",
+        }
         test_user = session.scalars(
             select(User).where(User.api_key_hash == sha256(b"test").hexdigest())
         ).one()

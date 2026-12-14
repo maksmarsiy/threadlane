@@ -75,9 +75,9 @@ class FeedResponse(SuccessResponse):
                             "id": 9,
                             "content": "Первая запись",
                             "stamp": "2026-12-13T10:00:00Z",
-                            "author": {"id": 1, "name": "Анна"},
+                            "author": {"id": 1, "name": "Диана"},
                             "attachments": [],
-                            "likes": [{"user_id": 2, "name": "Михаил"}],
+                            "likes": [{"user_id": 2, "name": "Максим"}],
                         }
                     ],
                 }

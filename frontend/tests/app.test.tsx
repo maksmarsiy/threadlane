@@ -5,14 +5,14 @@ import { expect, it, vi } from 'vitest'
 import { App } from '../src/App'
 import type { Tweet } from '../src/api'
 
-const anna = { id: 1, name: 'Анна' }
-const mikhail = { id: 2, name: 'Михаил' }
-const me = { ...anna, followers: [], following: [mikhail] }
+const diana = { id: 1, name: 'Диана' }
+const maksim = { id: 2, name: 'Максим' }
+const me = { ...diana, followers: [], following: [maksim] }
 const post: Tweet = {
   id: 1,
   content: 'Новая запись',
   stamp: '2026-12-01T10:00:00Z',
-  author: anna,
+  author: diana,
   likes: [],
   attachments: [],
 }
@@ -59,13 +59,13 @@ it('сохраняет прямой маршрут до идентификаци
       return ok()
     }
     if (path === '/api/users/2')
-      return ok({ user: { ...mikhail, followers: following ? [anna] : [], following: [] } })
+      return ok({ user: { ...maksim, followers: following ? [diana] : [], following: [] } })
     return fail(404)
   }, '/profile/2')
   await user.click(await screen.findByText('Отписаться'))
   expect(await screen.findByText('Подписаться')).toBeInTheDocument()
   await user.click(screen.getByText('Мой профиль'))
-  expect(await screen.findByRole('heading', { name: 'Анна' })).toBeVisible()
+  expect(await screen.findByRole('heading', { name: 'Диана' })).toBeVisible()
   expect(screen.queryByText('Подписаться')).toBeNull()
 })
 
@@ -80,7 +80,7 @@ it('предлагает повторный выбор при 401 и не про
   })
   await screen.findByText(/Ключ недействителен/)
   expect(mock).toHaveBeenCalledTimes(1)
-  await user.click(button('Анна'))
+  await user.click(button('Диана'))
   expect(await screen.findByText('Пока нет публикаций')).toBeVisible()
 })
 
@@ -88,13 +88,13 @@ it('изолирует черновик, кэш и отложенные отве
   const slow = Promise.withResolvers<Response>()
   let current = 0
   const { user, mock } = start((path) => {
-    if (path.endsWith('/me')) return ok({ user: ++current === 1 ? me : { ...me, ...mikhail } })
+    if (path.endsWith('/me')) return ok({ user: ++current === 1 ? me : { ...me, ...maksim } })
     return current === 1 ? slow.promise : ok({ tweets: [] })
   })
   const editor = await screen.findByRole('textbox')
   await user.type(editor, 'Черновик')
-  await user.click(button('Демо: Анна'))
-  await user.click(button('Михаил'))
+  await user.click(button('Демо: Диана'))
+  await user.click(button('Максим'))
   await screen.findByText('Пока нет публикаций')
   expect(mock.mock.calls.find(([url]) => url === feed)?.[1].signal?.aborted).toBe(true)
   await act(async () => slow.resolve(ok({ tweets: [post] })))
@@ -133,7 +133,7 @@ it('запрашивает страницы с единицы, сохраняе�
 })
 
 it.each([403, 404])('предлагает удаление только автору и показывает ошибку %i', async (status) => {
-  const { user } = withFeed([post, { ...post, id: 2, author: mikhail }], () => fail(status))
+  const { user } = withFeed([post, { ...post, id: 2, author: maksim }], () => fail(status))
   await screen.findAllByRole('article')
   await user.click(button('Удалить публикацию'))
   expect(button('Отмена')).toHaveFocus()
@@ -201,7 +201,7 @@ it('обновляет недоступную ссылку один раз', asy
 
 it('перечитывает ранжирование после лайка и оставляет фокус на записи', async () => {
   let liked = false
-  const other = { ...post, id: 2, author: mikhail, content: 'Другая запись' }
+  const other = { ...post, id: 2, author: maksim, content: 'Другая запись' }
   const { user } = start((path, init) => {
     if (path.endsWith('/me')) return ok({ user: me })
     if (path === '/api/tweets/2/likes') {
@@ -210,7 +210,7 @@ it('перечитывает ранжирование после лайка и �
     }
     return ok({
       tweets: liked
-        ? [{ ...other, likes: [{ user_id: anna.id, name: anna.name }] }, post]
+        ? [{ ...other, likes: [{ user_id: diana.id, name: diana.name }] }, post]
         : [post, other],
     })
   })
@@ -281,7 +281,7 @@ it('перечитывает ленту даже при отправке до о
 })
 
 it('перезагружает актуальную ленту трёх пользователей и ждёт уже отправленный лайк', async () => {
-  const people = [anna, mikhail, { id: 3, name: 'Ольга' }]
+  const people = [diana, maksim, { id: 3, name: 'Ольга' }]
   const credentials = ['test', 'demo-mikhail', 'demo-olga']
   const pendingWrite = Promise.withResolvers<void>()
   const writeStarted = Promise.withResolvers<void>()
@@ -293,7 +293,7 @@ it('перезагружает актуальную ленту трёх поль
     if (path.endsWith('/me')) return ok({ user: { ...me, ...person } })
     if (path.endsWith('/likes')) {
       methods.push(init.method + ' ' + person.name)
-      if (person === anna) {
+      if (person === diana) {
         writeStarted.resolve()
         await pendingWrite.promise
       }
@@ -325,26 +325,26 @@ it('перезагружает актуальную ленту трёх поль
   await user.click(await heart(0, false))
   await writeStarted.promise
   const writeSignal = mock.mock.calls.find(([url]) => url.endsWith('/likes'))?.[1].signal
-  await pick('Анна', 'Михаил')
+  await pick('Диана', 'Максим')
   expect(screen.queryByText(post.content)).toBeNull()
   expect(writeSignal?.aborted).not.toBe(true)
   expect(mock.mock.calls.filter(([url]) => url.endsWith('/me'))).toHaveLength(1)
   await act(async () => pendingWrite.resolve())
 
-  await screen.findByText('Лента Михаил')
+  await screen.findByText('Лента Максим')
   await user.click(await heart(1, false))
   await heart(2, true)
-  await pick('Михаил', 'Ольга')
+  await pick('Максим', 'Ольга')
   await screen.findByText('Лента Ольга')
   await user.click(await heart(2, false))
   await heart(3, true)
-  await pick('Ольга', 'Анна')
-  await screen.findByText('Лента Анна')
+  await pick('Ольга', 'Диана')
+  await screen.findByText('Лента Диана')
   await heart(3, true)
   expect(screen.queryByText('Лента Ольга')).toBeNull()
   const image = button('Открыть вложение 1 из 1').querySelector('img')
   expect(image).toHaveAttribute('src', '/media/example-1')
-  expect(methods).toEqual(['POST Анна', 'POST Михаил', 'POST Ольга'])
+  expect(methods).toEqual(['POST Диана', 'POST Максим', 'POST Ольга'])
   const reads = mock.mock.calls.filter(([url]) => url.endsWith('/me') || url === feed)
   const usedKeys = reads
     .filter(([url]) => url.endsWith('/me'))

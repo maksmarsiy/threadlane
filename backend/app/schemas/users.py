@@ -30,8 +30,8 @@ class ProfileResponse(SuccessResponse):
                     "result": True,
                     "user": {
                         "id": 1,
-                        "name": "Анна",
-                        "followers": [{"id": 2, "name": "Михаил"}],
+                        "name": "Диана",
+                        "followers": [{"id": 2, "name": "Максим"}],
                         "following": [{"id": 3, "name": "Ольга"}],
                     },
                 }

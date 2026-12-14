@@ -12,38 +12,38 @@ from app.db.session import create_database_engine, create_session_factory
 
 def add_demo_data(session: Session) -> None:
     """Добавить профили, подписки и публикации с разным числом лайков."""
-    anna, mikhail, olga = (
+    diana, maksim, olga = (
         User(name=name, api_key_hash=key_digest(key)) for name, key in DEMO_USERS
     )
     session.add_all(
         [
-            Follow(follower=anna, following=mikhail),
-            Follow(follower=anna, following=olga),
-            Follow(follower=mikhail, following=anna),
-            Follow(follower=olga, following=mikhail),
+            Follow(follower=diana, following=maksim),
+            Follow(follower=diana, following=olga),
+            Follow(follower=maksim, following=diana),
+            Follow(follower=olga, following=maksim),
         ]
     )
     posts = [
-        (anna, "Собрала вопросы к сегодняшней встрече. Добавьте свои до обеда."),
-        (mikhail, "Проверил сценарий первого запуска с чистой базой."),
+        (diana, "Собрала вопросы к сегодняшней встрече. Добавьте свои до обеда."),
+        (maksim, "Проверил сценарий первого запуска с чистой базой."),
         (olga, "Выложила заметки с демонстрации в общую папку."),
-        (mikhail, "Нашёл пример для раздела о пагинации."),
+        (maksim, "Нашёл пример для раздела о пагинации."),
         (olga, "На следующей встрече покажу черновик материалов."),
-        (mikhail, "Добавил в план отдельную проверку восстановления данных."),
+        (maksim, "Добавил в план отдельную проверку восстановления данных."),
         (olga, "Спасибо за комментарии к вчерашней демонстрации."),
-        (mikhail, "Собрал список повторяющихся вопросов команды."),
+        (maksim, "Собрал список повторяющихся вопросов команды."),
         (olga, "Уточнила расписание тестовых запусков."),
-        (mikhail, "Освободилось время для парной проверки во второй половине дня."),
+        (maksim, "Освободилось время для парной проверки во второй половине дня."),
         (olga, "Завтра начнём с результатов проверки сборки."),
-        (mikhail, "Подготовил небольшой набор данных для показа ленты."),
+        (maksim, "Подготовил небольшой набор данных для показа ленты."),
     ]
     tweets = [Tweet(author=author, content=content) for author, content in posts]
     session.add_all(tweets)
     session.add_all(
         [
-            Like(tweet=tweets[1], user=anna),
+            Like(tweet=tweets[1], user=diana),
             Like(tweet=tweets[1], user=olga),
-            Like(tweet=tweets[2], user=mikhail),
+            Like(tweet=tweets[2], user=maksim),
         ]
     )
 
