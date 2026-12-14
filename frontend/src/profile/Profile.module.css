@@ -1,0 +1,178 @@
+.profile {
+  width: min(calc(100% - 2 * var(--gutter)), 1240px);
+}
+.top,
+.top a,
+.title,
+.lists a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.top,
+.title {
+  justify-content: space-between;
+}
+.top {
+  min-height: 78px;
+  font-size: 0.875rem;
+  font-weight: bold;
+  color: var(--accent);
+}
+.top button {
+  color: var(--ink);
+  min-width: 116px;
+}
+.hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 30px;
+  isolation: isolate;
+  min-height: 204px;
+  padding: 24px 28px 14px 34px;
+  margin-bottom: 90px;
+}
+.pattern {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--soft);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.pattern::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: var(--line);
+  mask: url(../assets/lines.svg) repeat-x center/auto 100%;
+}
+.pattern span {
+  width: 120px;
+  position: absolute;
+  top: 34px;
+  right: 25.5%;
+}
+.hero > span {
+  margin-bottom: -40px;
+}
+.hero h1 {
+  font-size: 3.75rem;
+  line-height: 1.13;
+  margin-right: auto;
+  max-width: 45%;
+}
+.hero button {
+  min-width: 136px;
+  min-height: 44px;
+}
+.lists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 60px;
+}
+.title {
+  padding-bottom: 14px;
+}
+.lists ul {
+  list-style: none;
+  padding: 0;
+}
+.lists a,
+.lists p {
+  min-height: 52px;
+  padding: 8px 4px 8px 2px;
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+}
+.lists a {
+  font-weight: bold;
+}
+.lists a:hover {
+  background: var(--paper);
+}
+.lists svg,
+.title span {
+  margin-left: auto;
+  color: var(--accent);
+}
+.lists p {
+  color: var(--muted);
+}
+@container (width < 64rem) {
+  .pattern span {
+    width: 84px;
+    right: 16%;
+    top: 16px;
+  }
+  .hero h1 {
+    font-size: 2.75rem;
+  }
+  .hero {
+    padding-left: 22px;
+    gap: 20px;
+  }
+}
+@container (width < 48rem) {
+  .hero {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 14px;
+    padding: 0;
+    margin-bottom: 26px;
+  }
+  .pattern {
+    position: relative;
+    grid-column: 1/-1;
+    min-height: 124px;
+  }
+  .pattern span {
+    width: 68px;
+    right: 14%;
+    top: 24px;
+  }
+  .hero > span {
+    position: absolute;
+    left: 16px;
+    top: 65px;
+    --avatar: 64px;
+  }
+  .hero h1 {
+    font-size: 2.25rem;
+    line-height: 1.2;
+    max-width: none;
+    min-width: 0;
+  }
+  .hero button {
+    min-width: 0;
+  }
+  .lists {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+  .title h2 {
+    font-size: 1.25rem;
+  }
+  .lists a {
+    min-height: 48px;
+  }
+}
+@media (max-width: 599px) {
+  .top {
+    display: none;
+  }
+  .profile {
+    padding-top: 28px;
+  }
+}
+@container (width < 22.5rem) {
+  .hero {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+  .pattern {
+    width: 100%;
+  }
+}

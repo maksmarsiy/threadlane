@@ -24,3 +24,7 @@ htmlcov/
 /AGENTS.md
 /docs/roadmap.md
 /docs/progress.md
+
+/frontend/node_modules/
+/frontend/dist/
+/frontend/coverage/
