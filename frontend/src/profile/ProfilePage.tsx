@@ -84,7 +84,6 @@ export function ProfilePage({ write }: { write: () => void }) {
     queryKey: ['profile', profileId],
     queryFn: ({ signal }) => api.profile(profileId, signal),
     enabled: valid,
-    refetchOnMount: profileId !== 'me',
   })
   const missing = !valid || (query.error instanceof ApiError && query.error.status === 404)
   return (

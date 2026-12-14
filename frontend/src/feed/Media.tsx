@@ -11,23 +11,38 @@ export function Media({ urls, id }: { urls: string[]; id: number }) {
   const [selected, setSelected] = useState<number | null>(null)
   const [failed, setFailed] = useState<Map<number, string>>(new Map())
   const tried = useRef(new Map<number, string>())
-  const pending = useRef<Promise<void> | null>(null)
+  const pending = useRef(new Set<number>())
+
+  function currentUrl(index: number) {
+    const data = client.getQueryData<InfiniteData<Tweet[]>>(feedKey)
+    // Как и в Feed, при пересечении страниц берём последнюю версию записи.
+    return data?.pages.flat().findLast((tweet) => tweet.id === id)?.attachments[index]
+  }
+
+  async function refreshLinks(index: number, url: string) {
+    const query = client.getQueryCache().find({ queryKey: feedKey })
+    // Иначе cancelRefetch: false присоединится к пагинации, не обновив прежние страницы.
+    if (query?.state.fetchStatus === 'fetching' && query.state.fetchMeta?.fetchMore) {
+      await query.promise?.catch(() => undefined)
+      if (currentUrl(index) !== url) return
+    }
+    await client.invalidateQueries({ queryKey: feedKey }, { cancelRefetch: false })
+  }
 
   // Повторная выдача может содержать тот же URL в пределах одной секунды.
   async function recover(index: number, url: string) {
     if (failed.get(index) === url) return
-    if (tried.current.get(index) === url && pending.current) return
+    if (tried.current.get(index) === url && pending.current.has(index)) return
     if (!tried.current.has(index)) {
       tried.current.set(index, url)
-      pending.current ??= client
-        .invalidateQueries({ queryKey: feedKey }, { cancelRefetch: false })
-        .finally(() => {
-          pending.current = null
-        })
-      await pending.current
-      const data = client.getQueryData<InfiniteData<Tweet[]>>(feedKey)
-      const next = data?.pages.flat().find((tweet) => tweet.id === id)?.attachments[index]
-      if (next && next !== url) return
+      // У каждого вложения свой URL; общий запрос ленты объединяет TanStack Query.
+      pending.current.add(index)
+      try {
+        await refreshLinks(index, url)
+      } finally {
+        pending.current.delete(index)
+      }
+      if (currentUrl(index) !== url) return
     }
     setFailed((old) => new Map(old).set(index, url))
   }
