@@ -7,19 +7,42 @@ import s from './Account.module.css'
 export const demos =
   import.meta.env.MODE === 'demo'
     ? [
-        { name: 'Диана', key: 'test' },
-        { name: 'Максим', key: 'demo-mikhail' },
-        { name: 'Ольга', key: 'demo-olga' },
+        { id: 1, name: 'Диана', key: 'test' },
+        { id: 2, name: 'Максим', key: 'demo-mikhail' },
+        { id: 3, name: 'Ольга', key: 'demo-olga' },
       ]
     : []
+
+const storageKey = 'threadlane.demo-user-id'
+
+export function initialDemoKey() {
+  if (!demos.length) return ''
+  try {
+    const savedId = sessionStorage.getItem(storageKey)
+    return (demos.find(({ id }) => String(id) === savedId) ?? demos[0])?.key ?? ''
+  } catch {
+    return demos[0]?.key ?? ''
+  }
+}
+
+export function rememberDemoUser(key: string) {
+  if (!demos.length) return
+  const demo = demos.find((candidate) => candidate.key === key)
+  try {
+    if (demo) sessionStorage.setItem(storageKey, String(demo.id))
+    else sessionStorage.removeItem(storageKey)
+  } catch {
+    // Выбор в текущем сеансе доступен и без хранилища.
+  }
+}
 
 function Choices({ select, active }: { select: (key: string) => void; active?: string }) {
   return (
     <>
       <div className={s.choices}>
-        {demos.map(({ name, key }, i) => (
-          <button key={name} onClick={() => select(key)} aria-pressed={name === active}>
-            <Avatar person={{ name, id: i + 1 }} size={36} />
+        {demos.map(({ id, name, key }) => (
+          <button key={id} onClick={() => select(key)} aria-pressed={name === active}>
+            <Avatar person={{ name, id }} size={36} />
             {name === active && <Check />}
             <span>{name}</span>
           </button>

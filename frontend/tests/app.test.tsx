@@ -32,12 +32,12 @@ function start(
     return handle(url, init)
   })
   vi.stubGlobal('fetch', mock)
-  render(
+  const view = render(
     <MemoryRouter initialEntries={[path]}>
       <App />
     </MemoryRouter>,
   )
-  return { user: userEvent.setup(), mock }
+  return { user: userEvent.setup(), mock, unmount: view.unmount }
 }
 function withFeed(
   tweets: Tweet[],
@@ -368,4 +368,47 @@ it('показывает новую ссылку после ошибки пре�
   await user.click(button('Лайки: 0'))
   await waitFor(() => expect(thumbnail.querySelector('img')).toHaveAttribute('src', link))
   expect(mock.mock.calls.some(([url]) => url === '/api/medias')).toBe(false)
+})
+
+it('восстанавливает демопрофиль по ID и запрашивает его ленту после перезагрузки', async () => {
+  const handle = (path: string, init: RequestInit) => {
+    const isMaksim = new Headers(init.headers).get('api-key') === 'demo-mikhail'
+    const person = isMaksim ? maksim : diana
+    if (path.endsWith('/me')) return ok({ user: { ...me, ...person } })
+    return ok({
+      tweets: [
+        {
+          ...post,
+          content: 'Лента ' + person.name,
+          author: person,
+          likes: [{ user_id: diana.id, name: diana.name }],
+        },
+      ],
+    })
+  }
+  const { user, unmount } = start(handle)
+  await screen.findByText('Лента Диана')
+  await user.click(button('Демо: Диана'))
+  await user.click(button('Максим'))
+  await screen.findByText('Лента Максим')
+  expect(Object.entries(sessionStorage)).toEqual([['threadlane.demo-user-id', '2']])
+  unmount()
+
+  const { mock } = start(handle)
+  await screen.findByText('Лента Максим')
+  expect(screen.queryByText('Лента Диана')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Лайки: 1', pressed: false })).toBeVisible()
+  expect(
+    mock.mock.calls.map(([path, init]) => [path, new Headers(init.headers).get('api-key')]),
+  ).toEqual([
+    ['/api/users/me', 'demo-mikhail'],
+    [feed, 'demo-mikhail'],
+  ])
+})
+
+it('использует демопрофиль по умолчанию при неизвестном сохранённом ID', async () => {
+  sessionStorage.setItem('threadlane.demo-user-id', '9999')
+  const { mock } = withFeed([])
+  await screen.findByText('Пока нет публикаций')
+  expect(new Headers(mock.mock.calls[0]?.[1].headers).get('api-key')).toBe('test')
 })

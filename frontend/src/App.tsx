@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Route, Routes, Navigate, useLocation, useNavigate } from 'react-router'
 import { SessionProvider } from './session/Session'
-import { demos, Login } from './session/Account'
+import { demos, initialDemoKey, Login, rememberDemoUser } from './session/Account'
 import { Header } from './ui/Header'
 import { Dialog } from './ui/Common'
 import { Composer } from './composer/Composer'
@@ -73,8 +73,13 @@ function Workspace({ active }: { active?: string }) {
 }
 
 export function App() {
-  const [session, setSession] = useState({ key: demos[0]?.key ?? '', revision: 0, expired: false })
+  const [session, setSession] = useState(() => ({
+    key: initialDemoKey(),
+    revision: 0,
+    expired: false,
+  }))
   function select(key: string, expired = false) {
+    rememberDemoUser(key)
     setSession((old) => ({ key, expired, revision: old.revision + 1 }))
   }
   if (!session.key) return <Login select={select} expired={session.expired} />
