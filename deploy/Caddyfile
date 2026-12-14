@@ -1,0 +1,24 @@
+# Для отдельного экземпляра Caddy. Замените домен и при необходимости порт.
+# Настройки ниже глобальные: не переносите их в общий прокси без ревью.
+{
+	log default {
+		# Не дублируем HTTP-ошибки с контекстом запроса в системном журнале.
+		exclude http
+	}
+}
+
+threadlane.example.com {
+	# Оставляем статус, длительность и объём ответа, но не URI или заголовки.
+	log {
+		output stderr
+		format filter {
+			wrap json
+			request delete
+			resp_headers delete
+			user_id delete
+		}
+	}
+
+	header Referrer-Policy no-referrer
+	reverse_proxy 127.0.0.1:8000
+}
