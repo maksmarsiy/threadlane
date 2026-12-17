@@ -3,10 +3,16 @@
 from hashlib import sha256
 
 DEMO_USERS = (
-    ("Диана", "test"),
-    ("Максим", "demo-mikhail"),
-    ("Оксана", "demo-olga"),
+    ("Диана", "demo-diana"),
+    ("Максим", "demo-maxim"),
+    ("Оксана", "demo-oksana"),
 )
+LEGACY_DEMO_KEYS = {
+    "test": "demo-diana",
+    "demo-mikhail": "demo-maxim",
+    "demo-olga": "demo-oksana",
+}
+RESERVED_DEMO_KEYS = frozenset(key for _, key in DEMO_USERS).union(LEGACY_DEMO_KEYS)
 
 
 def key_digest(key: str) -> str:

@@ -282,7 +282,7 @@ it('перечитывает ленту даже при отправке до о
 
 it('перезагружает актуальную ленту трёх пользователей и ждёт уже отправленный лайк', async () => {
   const people = [diana, maksim, { id: 3, name: 'Оксана' }]
-  const credentials = ['test', 'demo-mikhail', 'demo-olga']
+  const credentials = ['demo-diana', 'demo-maxim', 'demo-oksana']
   const pendingWrite = Promise.withResolvers<void>()
   const writeStarted = Promise.withResolvers<void>()
   const likes = new Set<number>()
@@ -372,7 +372,7 @@ it('показывает новую ссылку после ошибки пре�
 
 it('восстанавливает демопрофиль по ID и запрашивает его ленту после перезагрузки', async () => {
   const handle = (path: string, init: RequestInit) => {
-    const isMaksim = new Headers(init.headers).get('api-key') === 'demo-mikhail'
+    const isMaksim = new Headers(init.headers).get('api-key') === 'demo-maxim'
     const person = isMaksim ? maksim : diana
     if (path.endsWith('/me')) return ok({ user: { ...me, ...person } })
     return ok({
@@ -401,8 +401,8 @@ it('восстанавливает демопрофиль по ID и запра�
   expect(
     mock.mock.calls.map(([path, init]) => [path, new Headers(init.headers).get('api-key')]),
   ).toEqual([
-    ['/api/users/me', 'demo-mikhail'],
-    [feed, 'demo-mikhail'],
+    ['/api/users/me', 'demo-maxim'],
+    [feed, 'demo-maxim'],
   ])
 })
 
@@ -410,7 +410,7 @@ it('использует демопрофиль по умолчанию при �
   sessionStorage.setItem('threadlane.demo-user-id', '9999')
   const { mock } = withFeed([])
   await screen.findByText('Пока нет публикаций')
-  expect(new Headers(mock.mock.calls[0]?.[1].headers).get('api-key')).toBe('test')
+  expect(new Headers(mock.mock.calls[0]?.[1].headers).get('api-key')).toBe('demo-diana')
 })
 
 it('сохраняет черновик и предлагает проверить ленту, если ответ на публикацию потерян', async () => {

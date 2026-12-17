@@ -7,9 +7,9 @@ import s from './Account.module.css'
 export const demos =
   import.meta.env.MODE === 'demo'
     ? [
-        { id: 1, name: 'Диана', key: 'test' },
-        { id: 2, name: 'Максим', key: 'demo-mikhail' },
-        { id: 3, name: 'Оксана', key: 'demo-olga' },
+        { id: 1, name: 'Диана', key: 'demo-diana' },
+        { id: 2, name: 'Максим', key: 'demo-maxim' },
+        { id: 3, name: 'Оксана', key: 'demo-oksana' },
       ]
     : []
 

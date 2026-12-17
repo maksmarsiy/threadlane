@@ -9,12 +9,21 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies import CurrentUser
 from app.core.errors import InvalidApiKey
-from app.core.keys import DEMO_USERS, key_digest
+from app.core.keys import key_digest
 from app.db.models import User
 from app.services.users import identify_user
 
+DEMO_KEYS = (
+    "demo-diana",
+    "demo-maxim",
+    "demo-oksana",
+    "test",
+    "demo-mikhail",
+    "demo-olga",
+)
 
-@pytest.mark.parametrize("key", [None, "", "  ", *(key for _, key in DEMO_USERS)])
+
+@pytest.mark.parametrize("key", [None, "", "  ", *DEMO_KEYS])
 def test_production_rejects_key_before_lookup(key: str | None) -> None:
     session = Mock(spec=Session)
     with pytest.raises(InvalidApiKey):
@@ -33,7 +42,7 @@ async def test_key_must_identify_exactly_one_user(
     with api.state.sessions.begin() as session:
         session.add_all(
             [
-                User(id=1, name="А", api_key_hash=key_digest("test")),
+                User(id=1, name="А", api_key_hash=key_digest("demo-diana")),
                 User(id=2, name="Б", api_key_hash=key_digest("fixture-key")),
             ]
         )
@@ -42,7 +51,7 @@ async def test_key_must_identify_exactly_one_user(
         [],
         [("api-key", "")],
         [("api-key", "unknown")],
-        [("api-key", "test")],
+        [("api-key", "demo-diana")],
         [("api-key", "fixture-key"), ("api-key", "unknown")],
     ]:
         response = await client.get("/identity", headers=headers)
@@ -58,9 +67,15 @@ async def test_key_must_identify_exactly_one_user(
     assert valid.json() == 2
 
     api.state.demo = True
-    demo = await client.get("/identity", headers={"api-key": "test"})
-    assert demo.status_code == 200
-    assert demo.json() == 1
+    for key in ("demo-diana", "test"):
+        demo = await client.get("/identity", headers={"api-key": key})
+        assert demo.status_code == 200
+        assert demo.json() == 1
+
+    for key in ("demo-mikhail", "demo-olga"):
+        assert (
+            await client.get("/identity", headers={"api-key": key})
+        ).status_code == 401
 
 
 @pytest.mark.anyio
@@ -70,9 +85,10 @@ async def test_all_operations_reject_seeded_demo_users_in_production(
     """Даже при наличии демоданных ни одна операция не принимает эти ключи."""
     with api.state.sessions.begin() as session:
         session.add_all(
-            User(name=name, api_key_hash=key_digest(key)) for name, key in DEMO_USERS
+            User(name=f"Демопрофиль {index}", api_key_hash=key_digest(key))
+            for index, key in enumerate(DEMO_KEYS)
         )
-    for _, key in DEMO_USERS:
+    for key in DEMO_KEYS:
         headers = {"api-key": key}
         responses = [
             await client.get("/api/users/me", headers=headers),

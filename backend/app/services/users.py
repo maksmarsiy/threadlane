@@ -3,7 +3,7 @@
 from sqlalchemy.orm import Session
 
 from app.core.errors import InvalidApiKey, UserNotFound
-from app.core.keys import DEMO_USERS, key_digest
+from app.core.keys import LEGACY_DEMO_KEYS, RESERVED_DEMO_KEYS, key_digest
 from app.db.models import User
 from app.queries.users import find_by_digest, find_by_id, profile_links
 from app.schemas.users import Profile, UserSummary
@@ -13,8 +13,13 @@ def identify_user(session: Session, key: str | None, *, demo: bool) -> User:
     """Запретить известные демоключи в рабочем режиме даже при наличии в БД."""
     if not key or not key.strip():
         raise InvalidApiKey
-    if not demo and any(key == demo_key for _, demo_key in DEMO_USERS):
+    if not demo and key in RESERVED_DEMO_KEYS:
         raise InvalidApiKey
+    if key in LEGACY_DEMO_KEYS:
+        # Общий псевдоним Дианы в деморежиме сохраняет автоматический вход.
+        if key != "test":
+            raise InvalidApiKey
+        key = LEGACY_DEMO_KEYS[key]
     user = find_by_digest(session, key_digest(key))
     if user is None:
         raise InvalidApiKey

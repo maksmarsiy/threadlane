@@ -1,11 +1,11 @@
-"""Однократное заполнение пустой демонстрационной базы."""
+"""Заполнение пустой демобазы и обновление ключей существующих профилей."""
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings
-from app.core.keys import DEMO_USERS, key_digest
+from app.core.keys import DEMO_USERS, LEGACY_DEMO_KEYS, key_digest
 from app.db.models import Follow, Like, Tweet, User, bootstrap_state
 from app.db.session import create_database_engine, create_session_factory
 
@@ -49,7 +49,7 @@ def add_demo_data(session: Session) -> None:
 
 
 def initialize_demo(settings: Settings, sessions: sessionmaker[Session]) -> bool:
-    """Записать служебную отметку и данные в одной транзакции."""
+    """Заполнить пустую базу один раз или обновить отпечатки прежних ключей."""
     if settings.threadlane_mode != "demo":
         return False
 
@@ -62,12 +62,23 @@ def initialize_demo(settings: Settings, sessions: sessionmaker[Session]) -> bool
             .returning(bootstrap_state.c.name)
         )
         if (
-            session.scalar(claim) is None
-            or session.scalar(select(User.id).limit(1)) is not None
+            session.scalar(claim) is not None
+            and session.scalar(select(User.id).limit(1)) is None
         ):
-            return False
-        add_demo_data(session)
-        return True
+            add_demo_data(session)
+            return True
+
+        for old_key, new_key in LEGACY_DEMO_KEYS.items():
+            new_digest = key_digest(new_key)
+            new_key_is_taken = (
+                select(User.id).where(User.api_key_hash == new_digest).exists()
+            )
+            session.execute(
+                update(User)
+                .where(User.api_key_hash == key_digest(old_key), ~new_key_is_taken)
+                .values(api_key_hash=new_digest)
+            )
+        return False
 
 
 def main() -> None:
